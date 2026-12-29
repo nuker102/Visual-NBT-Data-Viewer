@@ -1,6 +1,8 @@
 // Import packages
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
+let treeValNum = 0;
+let numbered_nbtTree = {}
 // Get file from user
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
@@ -65,7 +67,12 @@ async function parseFile(file) {
     }
     let nbtData = await NBT.read(arrayBuffer);
     console.log(nbtData.data);
-    displayNBT(nbtData.data, nbtTree);
+    nbtData = Object.fromEntries(
+        Object.entries(nbtData).sort(([a], [b]) => a.localeCompare(b))
+    );
+    numbered_nbtTree = enumerate_nbtData(nbtData.data);
+    console.log(numbered_nbtTree);
+    displayTree(nbtData.data, nbtTree);
     console.log("Populated tree");
 }
 function isPlainObjectOrArray(val) {
@@ -75,16 +82,31 @@ function isPlainObjectOrArray(val) {
     const proto = Object.getPrototypeOf(val)
     return proto === null || proto === Object.prototype || Array.isArray(val);
 }
-async function displayNBT(nbtData, nbtTreeLocation, isSubtree=false) {
-    nbtData = Object.fromEntries(
-        Object.entries(nbtData).sort(([a], [b]) => a.localeCompare(b))
-    );
+function createAddButton(){
+    // TODO
+}
+function enumerate_nbtData(dict, path = "", result = {}){
+    for (const key in dict) {
+        const newPath = path ? `${path}/${key}` : key;
+        if (dict[key] !== null && typeof dict[key] === "object") {
+            enumerate_nbtData(dict[key], newPath, result);
+        } else {
+            result[Object.keys(result).length] = newPath;
+        }
+    }
+    return result;
+}
+function writeValueTo_nbtData(value, index) {
+    nbtData[Object.keys(nbtData)[index]] = value;
+}
+async function displayTree(nbtData, nbtTreeLocation, isSubtree=false) {
     for(let i=0; i < Object.keys(nbtData).length; i++){
+        const currentTreeValNum = treeValNum;
         // Initialize tree item elements
         const isObject = isPlainObjectOrArray(Object.values(nbtData)[i]);
         const treeItem = document.createElement('div');
         const treeItemName = document.createElement('h4');
-        const treeItemValue = document.createElement('h4');
+        const treeItemValue = document.createElement('input');
 
         // Assign classes and ids to tree item elements
         treeItem.classList.add(isSubtree ? 'sub_tree_item' : 'tree_item');
@@ -98,10 +120,19 @@ async function displayNBT(nbtData, nbtTreeLocation, isSubtree=false) {
         treeItem.append(treeItemName);
         
         if (!isObject) {
+            treeItemValue.type = "text";
             treeItemValue.classList.add('tree_item_value');
-            treeItemValue.id = "tree_item_value" + i;
-            treeItemValue.textContent = Object.values(nbtData)[i];
+            treeItemValue.id = "tree_item_value" + treeValNum + "-" + i;
+            treeItemValue.value = Object.values(nbtData)[i];
             treeItem.append(treeItemValue);
+            // Write new value when enter is pressed
+            treeItemValue.addEventListener('keydown', function (event) {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    writeValueTo_nbtData(treeItemValue.value, currentTreeValNum);
+                }
+            });
+            treeValNum++;
         }
 
         // Wait until text is loaded and check for overflow and check and format objects
@@ -156,7 +187,7 @@ async function displayNBT(nbtData, nbtTreeLocation, isSubtree=false) {
 
             // Populate item div
             if (isObject){
-                displayNBT(Object.values(nbtData)[i], treeItemValueDiv, true);
+                displayTree(Object.values(nbtData)[i], treeItemValueDiv, true);
             }
         }
     }
