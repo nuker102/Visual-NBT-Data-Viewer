@@ -86,7 +86,7 @@ body {
 .tree_item h4 {
     margin: 0;
 }
-.tree_item .expand_button {
+.expand_button {
     margin-left: auto;
     justify-self: flex-end;
     cursor: pointer;
@@ -114,10 +114,10 @@ body {
 .tree_item_value_div.expanded > .sub_tree_item {
     display: flex;
     flex-direction: row;
-    padding: 3px;
     min-width: max-content;
     flex: none;
     white-space: nowrap;
+    min-height: 1lh;
 }
 input.tree_item_value {
     background-color: #151515;
@@ -125,6 +125,9 @@ input.tree_item_value {
     border-radius: 14px;
     color: inherit;
     font-weight: 550;
+    field-sizing: content;
+    min-width: 2ch;
+    max-width: 20ch;
 }
 
 #file-input {

@@ -1,7 +1,7 @@
 // Import packages
+// @ts-expect-error - External CDN
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
-let treeValNum = 0;
 let numbered_nbtTree = {}
 // Get file from user
 const dropZone = document.getElementById('drop-zone');
@@ -66,13 +66,13 @@ async function parseFile(file) {
         console.error("Error reading file:", error);
     }
     let nbtData = await NBT.read(arrayBuffer);
-    console.log(nbtData.data);
-    nbtData = Object.fromEntries(
-        Object.entries(nbtData).sort(([a], [b]) => a.localeCompare(b))
+    nbtData.data = Object.fromEntries(
+        Object.entries(nbtData.data).sort(([a], [b]) => a.localeCompare(b))
     );
+    console.log(nbtData.data)
     numbered_nbtTree = enumerate_nbtData(nbtData.data);
     console.log(numbered_nbtTree);
-    displayTree(nbtData.data, nbtTree);
+    await displayTree(nbtData.data);
     console.log("Populated tree");
 }
 function isPlainObjectOrArray(val) {
@@ -80,7 +80,7 @@ function isPlainObjectOrArray(val) {
         return false;
     }
     const proto = Object.getPrototypeOf(val)
-    return proto === null || proto === Object.prototype || Array.isArray(val);
+    return proto === null || proto === Object.prototype || Array.isArray(val) || (ArrayBuffer.isView(val) && !(val instanceof DataView));
 }
 function createAddButton(){
     // TODO
@@ -88,51 +88,68 @@ function createAddButton(){
 function enumerate_nbtData(dict, path = "", result = {}){
     for (const key in dict) {
         const newPath = path ? `${path}/${key}` : key;
+        result[Object.keys(result).length] = newPath;
         if (dict[key] !== null && typeof dict[key] === "object") {
             enumerate_nbtData(dict[key], newPath, result);
-        } else {
-            result[Object.keys(result).length] = newPath;
         }
     }
     return result;
 }
+function getValueAtPath(dict, path) {
+    return path.split('/').reduce((obj, key) => obj[key], dict);
+}
+function getKeyOfPath(dict, path) {
+    return Object.keys(dict).find(key => dict[key] === path);
+}
 function writeValueTo_nbtData(value, index) {
     nbtData[Object.keys(nbtData)[index]] = value;
 }
-async function displayTree(nbtData, nbtTreeLocation, isSubtree=false) {
-    for(let i=0; i < Object.keys(nbtData).length; i++){
-        const currentTreeValNum = treeValNum;
+async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
+    for(let i=0; i < Object.keys(numbered_nbtTree).length; i++){
+        let itemPath = numbered_nbtTree[i];
+        const isObject = isPlainObjectOrArray(getValueAtPath(nbtData, itemPath));
         // Initialize tree item elements
-        const isObject = isPlainObjectOrArray(Object.values(nbtData)[i]);
         const treeItem = document.createElement('div');
         const treeItemName = document.createElement('h4');
         const treeItemValue = document.createElement('input');
+        const parentItemValueDiv = document.querySelector(`#tree_item-${getKeyOfPath(numbered_nbtTree, itemPath.split('/').slice(0,-1).join("/"))} > .tree_item_value_div`)
 
+        // Debug Stuff
+        // console.log(treeItem);
+        // console.log(parentItemValueDiv)
+        // console.log(itemPath);
+        // console.log("------------------------------------")
+        
         // Assign classes and ids to tree item elements
-        treeItem.classList.add(isSubtree ? 'sub_tree_item' : 'tree_item');
+        treeItem.classList.add('tree_item');
         treeItemName.classList.add('tree_item_name');
-        treeItem.id = "tree_item" + i;
-        treeItemName.id = "tree_item_name" + i;
-        treeItemName.textContent = Object.keys(nbtData)[i];
-
+        treeItem.id = "tree_item-" + i;
+        treeItemName.id = "tree_item_name-" + i;
+        treeItemName.textContent = itemPath.split('/').at(-1);
+        
         // Insert elements into HTML
-        nbtTreeLocation.append(treeItem);
-        treeItem.append(treeItemName);
+        if (itemPath.split('/').length < 2) {
+            nbtTree.append(treeItem);
+            treeItem.append(treeItemName);
+        } else {
+            treeItem.classList.add("sub_tree_item");
+            parentItemValueDiv.append(treeItem);
+            treeItem.append(treeItemName);
+        }
         
         if (!isObject) {
             treeItemValue.type = "text";
             treeItemValue.classList.add('tree_item_value');
-            treeItemValue.id = "tree_item_value" + treeValNum + "-" + i;
-            treeItemValue.value = Object.values(nbtData)[i];
+            treeItemValue.id = "tree_item_value-" + i;
+            treeItemValue.value = getValueAtPath(nbtData, itemPath);
             treeItem.append(treeItemValue);
             // Write new value when enter is pressed
             treeItemValue.addEventListener('keydown', function (event) {
                 if (event.key === "Enter") {
                     event.preventDefault();
-                    writeValueTo_nbtData(treeItemValue.value, currentTreeValNum);
+                    writeValueTo_nbtData(treeItemValue.value, i);
                 }
             });
-            treeValNum++;
         }
 
         // Wait until text is loaded and check for overflow and check and format objects
@@ -159,13 +176,19 @@ async function displayTree(nbtData, nbtTreeLocation, isSubtree=false) {
             treeItemName.remove();
             nameAndExpandButtonRow.append(treeItemName);
             treeItem.append(nameAndExpandButtonRow);
-            treeItem.append(treeItemValueDiv);
             nameAndExpandButtonRow.append(expandButton);
             
             if (!isObject) {
+                treeItem.append(treeItemValueDiv);
                 treeItemValue.classList.add('overflown');
                 treeItemValue.remove();
                 treeItemValueDiv.append(treeItemValue);
+            } else if (treeItem.classList.contains("sub_tree_item")) {
+                treeItem.remove();
+                parentItemValueDiv.append(treeItem);
+                treeItem.append(treeItemValueDiv);
+            } else {
+                treeItem.append(treeItemValueDiv);
             }
 
             // Make expand button work
@@ -184,11 +207,6 @@ async function displayTree(nbtData, nbtTreeLocation, isSubtree=false) {
                 treeItem.classList.toggle('expanded');
                 treeItem.append(treeItemValueDiv);
             });
-
-            // Populate item div
-            if (isObject){
-                displayTree(Object.values(nbtData)[i], treeItemValueDiv, true);
-            }
         }
     }
 }
