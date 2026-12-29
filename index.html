@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<head>
+    <title>Visual NBT Data Editor</title>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="main">
+        <div id="drop-zone">Drag & Drop .dat files here or click to browse</div>
+        <input type="file" id="file-input" accept=".dat, .dat_old, .nbt" hidden>
+        <script type="module" src="./nbt_viewer.js"></script>
+        <div class="nbt_tree hidden" id="nbt_tree">
+            <h2 style="justify-self: center;">NBT Tree</h2>
+            <hr>
+        </div>
+    </div>
+</body>
