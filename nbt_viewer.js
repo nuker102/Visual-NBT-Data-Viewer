@@ -3,6 +3,31 @@
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
 let numbered_nbtTree = {}
+let nbtData =  {}
+// Value Editor
+const valueDialogue = document.getElementById('value_dialogue');
+const dimmedBackground = document.getElementById('dimmed_background');
+const xButton = document.getElementById('close-dialogue-box');
+const saveButton = document.getElementById('save-button');
+const newValue = document.getElementById('new-value');
+const valueType = document.getElementById('value-type');
+const itemPathDisplay = document.getElementById('item-path');
+const oldValue = document.getElementById('old-value');
+let editedValue = null;
+
+xButton.addEventListener('click', () => {
+    valueDialogue.classList.add("hidden");
+    dimmedBackground.classList.add("hidden");
+    valueDialogue.hidePopover();
+});
+saveButton.addEventListener('click', () => {
+    writeValueTo_nbtData(newValue.value, itemPathDisplay.textContent, valueType.value);
+    valueDialogue.classList.add("hidden");
+    dimmedBackground.classList.add("hidden");
+    valueDialogue.hidePopover();
+    editedValue.value = newValue.value;
+    editedValue.placeholder = newValue.value;
+});
 // Get file from user
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
@@ -36,6 +61,7 @@ dropZone.addEventListener('drop', (e) => {
         nbtTree.classList.add('shown');
     }
 });
+// Handle and parse file
 function handleFile(file) {
     dropZone.classList.remove('drag-over');
     console.log("File Uploaded: ", file);
@@ -65,7 +91,7 @@ async function parseFile(file) {
     } catch (error) {
         console.error("Error reading file:", error);
     }
-    let nbtData = await NBT.read(arrayBuffer);
+    nbtData = await NBT.read(arrayBuffer);
     nbtData.data = Object.fromEntries(
         Object.entries(nbtData.data).sort(([a], [b]) => a.localeCompare(b))
     );
@@ -101,9 +127,62 @@ function getValueAtPath(dict, path) {
 function getKeyOfPath(dict, path) {
     return Object.keys(dict).find(key => dict[key] === path);
 }
-function writeValueTo_nbtData(value, index) {
-    nbtData[Object.keys(nbtData)[index]] = value;
+function writeValueTo_nbtData(value, path, type) {
+    const keys = path.split("/");
+    const key = keys.pop();
+    const parent = keys.reduce((obj, part) => obj[part], nbtData.data);
+    switch (type) {
+        case "byte":
+            value = new NBT.Int8(Number(value));
+            break;
+        case "short":
+            value = new NBT.Int16(Number(value));
+            break;
+        case "string":
+            value = String(value);
+            break;
+        case "int":
+        case "double":
+            value = Number(value);
+            break;
+        case "float":
+            value = new NBT.Float32(Number(value));
+            break;
+        case "long":
+            value = BigInt(value);
+            break;
+        case "bytearray":
+            value = new Int8Array(JSON.parse(value));
+            break;
+        case "int32array":
+            value = new Int32Array(JSON.parse(value));
+            break;
+        case "bigint64array":
+            value = new BigInt64Array(JSON.parse(value).map(BigInt));
+            break;
+        default:
+            console.error("Unsupported type:", type);
+            return;
+    }
+    parent[key] = value;
 }
+function getNBTDataType(value) {
+    if (value instanceof NBT.Int8) return "Byte";
+    if (value instanceof NBT.Int16) return "Short";
+    if (value instanceof NBT.Float32) return "Float";
+    if (typeof value === "number") {
+        return Number.isInteger(value) ? "Int" : "Double";
+    }
+    if (typeof value === "bigint") return "Long";
+    if (typeof value === "string") return "String";
+    if (value instanceof Int8Array) return "ByteArray";
+    if (value instanceof Int32Array) return "Int32Array";
+    if (value instanceof BigInt64Array) return "BigInt64Array";
+    if (Array.isArray(value)) return "List";
+    if (typeof value === "object" && value !== null) return "Compound";
+    
+    return "Unknown";
+    }
 async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
     for(let i=0; i < Object.keys(numbered_nbtTree).length; i++){
         let itemPath = numbered_nbtTree[i];
@@ -129,9 +208,11 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
         
         // Insert elements into HTML
         if (itemPath.split('/').length < 2) {
+            // Append tree item to root NBT Tree only if the path is one long
             nbtTree.append(treeItem);
             treeItem.append(treeItemName);
         } else {
+            // Append tree item to parent if longer than 1
             treeItem.classList.add("sub_tree_item");
             parentItemValueDiv.append(treeItem);
             treeItem.append(treeItemName);
@@ -142,12 +223,23 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
             treeItemValue.classList.add('tree_item_value');
             treeItemValue.id = "tree_item_value-" + i;
             treeItemValue.value = getValueAtPath(nbtData, itemPath);
+            treeItemValue.placeholder = treeItemValue.value;
             treeItem.append(treeItemValue);
+
             // Write new value when enter is pressed
             treeItemValue.addEventListener('keydown', function (event) {
                 if (event.key === "Enter") {
                     event.preventDefault();
-                    writeValueTo_nbtData(treeItemValue.value, i);
+                    if (!valueDialogue.matches(":popover-open")) {
+                        valueDialogue.classList.remove("hidden");
+                        dimmedBackground.classList.remove("hidden");
+                        valueDialogue.showPopover();
+                        oldValue.textContent = getValueAtPath(nbtData, itemPath);
+                        itemPathDisplay.textContent = itemPath;
+                        newValue.value = treeItemValue.value;
+                        valueType.value = getNBTDataType(getValueAtPath(nbtData, itemPath)).toLowerCase();
+                        editedValue = treeItemValue;
+                    }
                 }
             });
         }
@@ -158,7 +250,7 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
         if ((treeItemValue.scrollWidth > treeItemValue.clientWidth) || isObject){
             // Initialize elements
             const expandButton = document.createElement('button');
-            const nameAndExpandButtonRow = document.createElement('div');
+            const nameAndButtonsRow = document.createElement('div');
             const treeItemValueDiv = document.createElement('div');
 
             // Assign classes and ids and format
@@ -166,7 +258,7 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
             expandButton.textContent = "...";
             expandButton.style.fontWeight = "bold";
 
-            nameAndExpandButtonRow.classList.add('name_and_expand_button_row');
+            nameAndButtonsRow.classList.add('name_and_buttons_row');
 
             treeItemValueDiv.classList.add('tree_item_value_div');
 
@@ -174,20 +266,23 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
             
             // Insert elements into HTML
             treeItemName.remove();
-            nameAndExpandButtonRow.append(treeItemName);
-            treeItem.append(nameAndExpandButtonRow);
-            nameAndExpandButtonRow.append(expandButton);
+            nameAndButtonsRow.append(treeItemName);
+            treeItem.append(nameAndButtonsRow);
+            nameAndButtonsRow.append(expandButton);
             
             if (!isObject) {
+                // Logic for when the item only contains a value
                 treeItem.append(treeItemValueDiv);
                 treeItemValue.classList.add('overflown');
                 treeItemValue.remove();
                 treeItemValueDiv.append(treeItemValue);
             } else if (treeItem.classList.contains("sub_tree_item")) {
+                // Logic for when the item isn't at the root and isn't a value
                 treeItem.remove();
                 parentItemValueDiv.append(treeItem);
                 treeItem.append(treeItemValueDiv);
             } else {
+                // Logic for when the item is at the root
                 treeItem.append(treeItemValueDiv);
             }
 
@@ -201,12 +296,14 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
 
                 // Insert elements into HTML
                 expandButton.remove();
-                nameAndExpandButtonRow.append(expandButton);
+                nameAndButtonsRow.append(expandButton);
                 treeItemValueDiv.classList.toggle('expanded');
                 treeItemValue.classList.toggle('expanded');
                 treeItem.classList.toggle('expanded');
                 treeItem.append(treeItemValueDiv);
             });
+
+            // TODO Add button to add new items to items that are isObject = true
         }
     }
 }
