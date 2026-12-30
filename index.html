@@ -17,4 +17,40 @@
             <hr>
         </div>
     </div>
+
+    <div class="dimmed-background hidden" id="dimmed_background"></div>
+    <div id="value_dialogue" class="hidden" popover>
+        <div class="dialogue_box" id="dialogue-box">
+            <div class="dialogue_box_header">
+                <h2 id="dialogue-box-title">Value Editor</h2>
+                <button id="close-dialogue-box" class="close-button">X</button>
+            </div>
+            <div class="dialogue_box_content">
+                <div class="dialogue_box_content_left_col">
+                    <h4>Item Path: </h4>
+                    <h4>Old Value: </h4>
+                    <h4>New Value: </h4>
+                    <h4>Value Type: </h4>
+                </div>
+                <div class="dialogue_box_content_right_col">
+                    <h4 id="item-path">Item path placeholder</h4>
+                    <h4 id="old-value">Old value placeholder</h4>
+                    <input type="text" id="new-value">
+                    <select id="value-type">
+                        <option value="byte">Byte</option>
+                        <option value="short">Short</option>
+                        <option value="string">String</option>
+                        <option value="int">Int</option>
+                        <option value="float">Float</option>
+                        <option value="double">Double</option>
+                        <option value="long">Long</option>
+                        <option value="bytearray">ByteArray</option>
+                        <option value="int32array">Int32Array</option>
+                        <option value="bigint64array">BigInt64Array</option>
+                    </select>
+                </div>
+            </div>
+            <button id="save-button">Save</button>
+        </div>
+    </div>
 </body>
