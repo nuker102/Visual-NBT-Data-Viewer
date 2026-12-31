@@ -7,18 +7,67 @@ body {
     font-family: 'Roboto', sans-serif;
     min-height: 95vh;
     overflow: hidden;
-    height: 100%;
+    height: 100vh;
+    min-height: 0;
+    box-sizing: border-box;
 }
 .main {
     background-color: #212121;
     flex: 1;
     border-radius: 12px;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25vw;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    max-height: none;
     margin: 10px;
     justify-self: center;
-    max-height: 95vh;
     z-index: 0;
+}
+/* Download Edited NBT */
+.file_bar.hidden {
+    display: none;
+}
+.file_bar {
+    grid-column: 1;
+    display: flex;
+    width: auto;
+    font-size: 16px;
+    padding: 7px;
+}
+.file_bar > * {
+    margin: 8px;
+    font-size: inherit;
+}
+#file-name {
+    background-color: #151515;
+    border: #151515;
+    border-radius: 28px;
+    color: inherit;
+    font-weight: 550;
+    min-width: 20ch;
+    field-sizing: content;
+    padding: 10px;
+    padding-left: 15px;
+}
+#download {
+    background-color: #151515;
+    border: #151515;
+    border-radius: 26px;
+    color: inherit;
+    font-weight: 550;
+    padding: 15px;
+    cursor: pointer;
+}
+#download.not_ready {
+    background-color: #0c0c0c;
+    border: #0c0c0c;
+    color: #a0a0a0;
+    cursor: not-allowed;
+}
+#download:hover {
+    background-color: #101010;
+    border: #101010;
 }
 
 /* NBT Tree */
@@ -26,12 +75,15 @@ body {
     display: none;
 }
 .nbt_tree.shown {
-    margin-left: auto;
-    width: 25vw;
-    height: 100%;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin-left: 0;
+    box-sizing: border-box;
     border: 3px solid #b3aba9;
-    overflow-y: auto;
-    overflow-x: auto;
+    overflow: auto;
 }
 .nbt_tree hr {
     color: #b3aba9;
@@ -128,7 +180,7 @@ input.tree_item_value {
     color: inherit;
     font-weight: 550;
     field-sizing: content;
-    min-width: 2ch;
+    min-width: 1ch;
     max-width: 20ch;
 }
 
@@ -137,6 +189,8 @@ input.tree_item_value {
     display: none;
 }
 #drop-zone {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
     margin: 20px;
     flex: 67;
     align-self: center;
@@ -144,8 +198,8 @@ input.tree_item_value {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 90%;
-    min-width: 97%;
+    min-height: 96%;
+    min-width: 96%;
     cursor: pointer;
     font-size: 40px;
     border-radius: 12px;
@@ -160,8 +214,8 @@ input.tree_item_value {
 /* Value Dialogue */
 #value_dialogue {
     position: fixed;
-    width: 40vw;
-    height: 25vw;
+    width: fit-content;
+    height: fit-content;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -201,6 +255,7 @@ input.tree_item_value {
     justify-content: flex-start;
     width: 95%;
     height: 95%;
+    overflow-y: hidden;
 }
 .close-button {
     background-color: transparent;
@@ -230,6 +285,7 @@ input.tree_item_value {
     display: flex;
     flex-direction: column;
     height: 100%;
+    padding-right: 10vw;
 }
 .dialogue_box_content_right_col {
     flex: 1;
@@ -242,12 +298,15 @@ input.tree_item_value {
 }
 #save-button {
     width: 10%;
+    height: 5%;
     align-self: center;
     background-color: #414141;
     border: none;
-    border-radius: 8px;
-    margin: 7px 0 7px 0;
+    border-radius: 67px;
+    margin: 7px 0 21px 0;
     cursor: pointer;
+    color: inherit;
+    font-weight: 600;
 }
 #new-value {
     margin: 21.28px 3px 21.28px 3px;

@@ -2,8 +2,32 @@
 // @ts-expect-error - External CDN
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
-let numbered_nbtTree = {}
-let nbtData =  {}
+let numbered_nbtTree = {};
+let nbtData =  {};
+// Add Top Bar
+const fileBar = document.getElementById('file_bar');
+const fileName = document.getElementById('file-name');
+const downloadButton = document.getElementById('download');
+
+async function downloadFile(nbt, filename) {
+    const uint8Array = await NBT.write(nbt);
+    const blob = new Blob([uint8Array], { type: 'application/octet-stream' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+downloadButton.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (!downloadButton.classList.contains('not_ready')) {
+        downloadFile(nbtData, fileName.value);
+    }
+});
 // Value Editor
 const valueDialogue = document.getElementById('value_dialogue');
 const dimmedBackground = document.getElementById('dimmed_background');
@@ -64,6 +88,7 @@ dropZone.addEventListener('drop', (e) => {
 // Handle and parse file
 function handleFile(file) {
     dropZone.classList.remove('drag-over');
+    fileBar.classList.remove('hidden');
     console.log("File Uploaded: ", file);
     parseFile(file);
 }
@@ -91,6 +116,8 @@ async function parseFile(file) {
     } catch (error) {
         console.error("Error reading file:", error);
     }
+    fileName.value = file.name;
+    fileName.placeholder = file.name;
     nbtData = await NBT.read(arrayBuffer);
     nbtData.data = Object.fromEntries(
         Object.entries(nbtData.data).sort(([a], [b]) => a.localeCompare(b))
@@ -98,8 +125,10 @@ async function parseFile(file) {
     console.log(nbtData.data)
     numbered_nbtTree = enumerate_nbtData(nbtData.data);
     console.log(numbered_nbtTree);
+    await document.fonts.ready;
     await displayTree(nbtData.data);
     console.log("Populated tree");
+    downloadButton.classList.remove('not_ready');
 }
 function isPlainObjectOrArray(val) {
     if (typeof val !== 'object' || val === null) {
@@ -182,7 +211,7 @@ function getNBTDataType(value) {
     if (typeof value === "object" && value !== null) return "Compound";
     
     return "Unknown";
-    }
+}
 async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
     for(let i=0; i < Object.keys(numbered_nbtTree).length; i++){
         let itemPath = numbered_nbtTree[i];
@@ -243,67 +272,67 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
                 }
             });
         }
-
         // Wait until text is loaded and check for overflow and check and format objects
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        await document.fonts.ready;
-        if ((treeItemValue.scrollWidth > treeItemValue.clientWidth) || isObject){
-            // Initialize elements
-            const expandButton = document.createElement('button');
-            const nameAndButtonsRow = document.createElement('div');
-            const treeItemValueDiv = document.createElement('div');
+        await overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv);
+    }
+}
+async function overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv){
+    if (isObject || (treeItemValue.scrollWidth > treeItemValue.clientWidth)){
+        // Initialize elements
+        const expandButton = document.createElement('button');
+        const nameAndButtonsRow = document.createElement('div');
+        const treeItemValueDiv = document.createElement('div');
 
-            // Assign classes and ids and format
-            expandButton.classList.add('expand_button');
-            expandButton.textContent = "...";
-            expandButton.style.fontWeight = "bold";
+        // Assign classes and ids and format
+        expandButton.classList.add('expand_button');
+        expandButton.textContent = "...";
+        expandButton.style.fontWeight = "bold";
 
-            nameAndButtonsRow.classList.add('name_and_buttons_row');
+        nameAndButtonsRow.classList.add('name_and_buttons_row');
 
-            treeItemValueDiv.classList.add('tree_item_value_div');
+        treeItemValueDiv.classList.add('tree_item_value_div');
 
-            treeItem.classList.add('overflow')
-            
-            // Insert elements into HTML
-            treeItemName.remove();
-            nameAndButtonsRow.append(treeItemName);
-            treeItem.append(nameAndButtonsRow);
-            nameAndButtonsRow.append(expandButton);
-            
-            if (!isObject) {
-                // Logic for when the item only contains a value
-                treeItem.append(treeItemValueDiv);
-                treeItemValue.classList.add('overflown');
-                treeItemValue.remove();
-                treeItemValueDiv.append(treeItemValue);
-            } else if (treeItem.classList.contains("sub_tree_item")) {
-                // Logic for when the item isn't at the root and isn't a value
-                treeItem.remove();
-                parentItemValueDiv.append(treeItem);
-                treeItem.append(treeItemValueDiv);
+        treeItem.classList.add('overflow')
+        
+        // Insert elements into HTML
+        treeItemName.remove();
+        nameAndButtonsRow.append(treeItemName);
+        treeItem.append(nameAndButtonsRow);
+        nameAndButtonsRow.append(expandButton);
+        
+        if (!isObject) {
+            // Logic for when the item only contains a value
+            treeItem.append(treeItemValueDiv);
+            treeItemValue.classList.add('overflown');
+            treeItemValue.remove();
+            treeItemValueDiv.append(treeItemValue);
+        } else if (treeItem.classList.contains("sub_tree_item")) {
+            // Logic for when the item isn't at the root and isn't a value
+            treeItem.remove();
+            parentItemValueDiv.append(treeItem);
+            treeItem.append(treeItemValueDiv);
+        } else {
+            // Logic for when the item is at the root
+            treeItem.append(treeItemValueDiv);
+        }
+
+        // Make expand button work
+        expandButton.addEventListener('click', () => {
+            if (treeItemValueDiv.classList.contains('expanded')){
+                expandButton.textContent = "...";
             } else {
-                // Logic for when the item is at the root
-                treeItem.append(treeItemValueDiv);
+                expandButton.textContent = "^";
             }
 
-            // Make expand button work
-            expandButton.addEventListener('click', () => {
-                if (treeItemValueDiv.classList.contains('expanded')){
-                    expandButton.textContent = "...";
-                } else {
-                    expandButton.textContent = "^";
-                }
+            // Insert elements into HTML
+            expandButton.remove();
+            nameAndButtonsRow.append(expandButton);
+            treeItemValueDiv.classList.toggle('expanded');
+            treeItemValue.classList.toggle('expanded');
+            treeItem.classList.toggle('expanded');
+            treeItem.append(treeItemValueDiv);
+        });
 
-                // Insert elements into HTML
-                expandButton.remove();
-                nameAndButtonsRow.append(expandButton);
-                treeItemValueDiv.classList.toggle('expanded');
-                treeItemValue.classList.toggle('expanded');
-                treeItem.classList.toggle('expanded');
-                treeItem.append(treeItemValueDiv);
-            });
-
-            // TODO Add button to add new items to items that are isObject = true
-        }
+        // TODO Add button to add new items to items that are isObject = true
     }
 }

@@ -12,6 +12,12 @@
         <div id="drop-zone">Drag & Drop .dat files here or click to browse</div>
         <input type="file" id="file-input" accept=".dat, .dat_old, .nbt" hidden>
         <script type="module" src="./nbt_viewer.js"></script>
+
+        <div class="file_bar hidden" id="file_bar">
+            <input id="file-name" type="text">
+            <button id="download" class="not_ready" type="button">Download</button>
+        </div>
+
         <div class="nbt_tree hidden" id="nbt_tree">
             <h2 style="justify-self: center;">NBT Tree</h2>
             <hr>
