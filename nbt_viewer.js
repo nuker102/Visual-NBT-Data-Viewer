@@ -32,6 +32,50 @@ const inventory = document.getElementById('inventory');
 const armorAndOffhand = document.getElementById('armor-and-offhand');
 const mainInventory = document.getElementById('main-inventory');
 const hotbar = document.getElementById('hotbar');
+const potionColors = {
+    "minecraft:speed": "#33EBFF",
+    "minecraft:slowness": "#8BAFE0",
+    "minecraft:haste": "#D9C043",
+    "minecraft:mining_fatigue": "#4A4217",
+    "minecraft:strength": "#FFC700",
+    "minecraft:instant_health": "#F82423",
+    "minecraft:instant_damage": "#A9656A",
+    "minecraft:jump_boost": "#FDFF84",
+    "minecraft:nausea": "#551D4A",
+    "minecraft:regeneration": "#CD5CAB",
+    "minecraft:resistance": "#9146F0",
+    "minecraft:fire_resistance": "#FF9900",
+    "minecraft:water_breathing": "#98DAC0",
+    "minecraft:invisibility": "#F6F6F6",
+    "minecraft:blindness": "#1F1F23",
+    "minecraft:night_vision": "#C2FF66",
+    "minecraft:hunger": "#587653",
+    "minecraft:weakness": "#484D48",
+    "minecraft:poison": "#87A363",
+    "minecraft:wither": "#736156",
+    "minecraft:health_boost": "#F87D23",
+    "minecraft:absorption": "#2552A5",
+    "minecraft:saturation": "#F82423",
+    "minecraft:glowing": "#94A061",
+    "minecraft:levitation": "#CEFFFF",
+    "minecraft:fatal_poison": "#4E9331",
+    "minecraft:luck": "#59C106",
+    "minecraft:unluck": "#C0A44D",
+    "minecraft:slow_falling": "#F3CFB9",
+    "minecraft:conduit_power": "#1DC2D1",
+    "minecraft:dolphins_grace": "#88A3BE",
+    "minecraft:bad_omen": "#0B6138",
+    "minecraft:hero_of_the_village": "#44FF44",
+    "minecraft:darkness": "#292721",
+    "minecraft:trial_omen": "#16A6A6",
+    "minecraft:raid_omen": "#DE4058",
+    "minecraft:wind_charged": "#BDC9FF",
+    "minecraft:weaving": "#78695A",
+    "minecraft:oozing": "#99FFA3",
+    "minecraft:infested": "#8C9B8C",
+    "minecraft:breath_of_the_nautilus": "#00FFEE",
+    "minecraft:freezing": "#9EEEEE"
+}
 
 async function populateInventory(nbtData) {
     armorAndOffhand.replaceChildren();
@@ -60,35 +104,54 @@ async function populateItem(path, destination, nbtData) {
     const itemDiv = document.createElement("div");
     itemDiv.id = path;
     itemDiv.classList.add("inventory_item");
-    if (getValueAtPath(nbtData, path + "/id") == undefined) {
-        destination.append(itemDiv);
-        return;
-    }
-    const imageURL = await getItemImage(getValueAtPath(nbtData, path + "/id"));
-    const itemImg = document.createElement("img");
+    const itemId = await getValueAtPath(nbtData, path + "/id");
     const itemCount = await getValueAtPath(nbtData, path + "/count");
     const countText = document.createElement("h5");
-    itemImg.src = imageURL;
+    const itemImg = document.createElement("img");
+    // Check for potion or tipped_arrow and color them
+    if (itemId == "minecraft:tipped_arrow") {
+        const arrowTipDiv = document.createElement("div");
+        arrowTipDiv.classList.add("tipped_arrow");
+        const potionContents = getValueAtPath(nbtData, path + "/components/minecraft:potion_contents");
+        console.log(potionContents)
+        if (Object.keys(potionContents).length === 1) {
+            // Object.values turns potionContents to values [0] gets the first val, .replace functions remove long_ short_ because it isn't in potionColors[]
+            const potionColor = potionColors[Object.values(potionContents)[0].replace("long_", "").replace("short_", "")];
+            arrowTipDiv.style = "--potion-color: " + potionColor;
+        } else {
+            arrowTipDiv.style = "--potion-color: #385DC6"
+        }
+        itemDiv.append(arrowTipDiv);
+    } else {
+        if (getValueAtPath(nbtData, path + "/id") == undefined) {
+            destination.append(itemDiv);
+            return;
+        }
+        const imageURL = await getItemImage(itemId);
+        itemImg.src = imageURL;
+        itemDiv.append(itemImg);
+    }
+    // Give items enchantment glint
     try {
-        if (await isPlainObjectOrArray(getValueAtPath(nbtData, path + "/components/minecraft:enchantments"))) {
-            await itemImg.classList.add("enchanted");
+        if (isPlainObjectOrArray(getValueAtPath(nbtData, path + "/components/minecraft:enchantments"))) {
+            itemImg.classList.add("enchanted");
         }
     } catch {}
-
+    // Give items item count numbers
     if (itemCount > 1) {
         countText.textContent = itemCount;
         itemDiv.append(countText);
     }
-
-    itemDiv.append(itemImg);
     destination.append(itemDiv);
 }
 async function getItemImage(item_id) {
+    if (item_id === "minecraft:tipped_arrow") {
+        return URL.createObjectURL(await (await fetch("/img/tipped_arrow_base.png")).blob());
+    }
     try {
-        console.log(item_id)
         const response = await fetch("https://blocksitems.com/api/2026.1.3/items/" + item_id + "/icon.png?size=256");
         if (!response.ok || await response.clone().text() == "not found"){
-            return URL.createObjectURL("/img/missing_texture_block.png");
+            return URL.createObjectURL(await (await fetch("/img/missing_texture_block.png")).blob());
         }
         const imageBlob = await response.blob();
         const imageObjectURL = URL.createObjectURL(imageBlob);

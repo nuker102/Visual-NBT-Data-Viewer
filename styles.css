@@ -133,6 +133,7 @@ body {
     justify-content: center;
     align-items: center;
     position: relative;
+    image-rendering: pixelated;
 }
 .inventory_item h5 {
     position: absolute;
@@ -143,6 +144,26 @@ body {
     right: -5%;
     color: #ffffff;
     text-shadow: 3px 3px 0px #3f3f3f;
+}
+.tipped_arrow {
+    position: relative;
+    background-image: url('/img/tipped_arrow_base.png');
+    background-size: contain;
+    image-rendering: pixelated;
+    width: 100%;
+    height: 100%;
+}
+.tipped_arrow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--potion-color);
+    background-image: url("/img/tipped_arrow_head.png");
+    background-size: contain;
+    background-blend-mode: multiply;
+    mask-image: url("img/tipped_arrow_head.png");
+    mask-size: contain;
+    image-rendering: pixelated;
 }
 
 /* NBT Tree */
