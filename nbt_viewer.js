@@ -51,7 +51,7 @@ async function populateInventory(nbtData) {
     }
 
     for (let i=0; i<9; i++) {
-        await populateItem("Inventory/" + i, hotbar, nbtData)
+        await populateItem("Inventory/" + i, hotbar, nbtData);
     }
 
     console.log("Populated Inventory");
@@ -62,16 +62,24 @@ async function populateItem(path, destination, nbtData) {
     itemDiv.classList.add("inventory_item");
     if (getValueAtPath(nbtData, path + "/id") == undefined) {
         destination.append(itemDiv);
-        return
+        return;
     }
     const imageURL = await getItemImage(getValueAtPath(nbtData, path + "/id"));
     const itemImg = document.createElement("img");
+    const itemCount = await getValueAtPath(nbtData, path + "/count");
+    const countText = document.createElement("h5");
     itemImg.src = imageURL;
     try {
         if (await isPlainObjectOrArray(getValueAtPath(nbtData, path + "/components/minecraft:enchantments"))) {
             await itemImg.classList.add("enchanted");
         }
     } catch {}
+
+    if (itemCount > 1) {
+        countText.textContent = itemCount;
+        itemDiv.append(countText);
+    }
+
     itemDiv.append(itemImg);
     destination.append(itemDiv);
 }

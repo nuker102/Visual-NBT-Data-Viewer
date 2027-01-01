@@ -1,3 +1,8 @@
+@font-face {
+    font-family: "Minecraft-Font";
+    src: url('Minecraft.ttf') format('truetype');
+}
+
 body {
     background-color: #0F0F0F;
     display: flex;
@@ -24,6 +29,7 @@ body {
     justify-self: center;
     z-index: 0;
 }
+
 /* Download Edited NBT */
 .file_bar.hidden {
     display: none;
@@ -69,6 +75,7 @@ body {
     background-color: #101010;
     border: #101010;
 }
+
 /* Inventory */
 #inventory.hidden {
     display: none;
@@ -89,31 +96,31 @@ body {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     grid-template-rows: repeat(1, 1fr);
-    gap: 2px;
-    width: 63.75%;
-    height: 17%;
-    margin-left: 2.25%;
-    margin-top: 2%;
+    gap: 2%;
+    width: 62.5%;
+    height: 15.6%;
+    margin-left: 2.85%;
+    margin-top: 2.5%;
 }
 #main-inventory {
     display: grid;
     grid-template-columns: repeat(9, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 1.6% .6%;
-    margin-top: 1.6%;
-    width: 94.67%;
-    height: 51.8%;
-    margin-left: 2.4%;
+    gap: 3.5% 1.35%;
+    margin-top: 2.55%;
+    width: 94%;
+    height: 50.75%;
+    margin-left: 3%;
 }
 #hotbar {
     display: grid;
     grid-template-columns: repeat(9, 1fr);
     grid-template-rows: repeat(1, 1fr);
-    gap: .6%;
-    width: 94.67%;
-    margin-left: 2.4%;
-    height: 16.5%;
-    margin-top: 2.9%;
+    gap: 1.35%;
+    width: 94.1%;
+    margin-left: 2.9%;
+    height: 15.55%;
+    margin-top: 3.5%;
 }
 #inventory img {
     width: 100%;
@@ -125,6 +132,17 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    position: relative;
+}
+.inventory_item h5 {
+    position: absolute;
+    font-family: Minecraft-Font;
+    font-size: 175%;
+    margin: 0;
+    bottom: -12.5%;
+    right: -5%;
+    color: #ffffff;
+    text-shadow: 3px 3px 0px #3f3f3f;
 }
 
 /* NBT Tree */
