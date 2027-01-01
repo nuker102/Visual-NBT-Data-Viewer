@@ -1,5 +1,4 @@
 // Import packages
-// @ts-expect-error - External CDN
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
 let numbered_nbtTree = {};
@@ -28,6 +27,69 @@ downloadButton.addEventListener('click', (event) => {
         downloadFile(nbtData, fileName.value);
     }
 });
+// Inventory
+const inventory = document.getElementById('inventory');
+const armorAndOffhand = document.getElementById('armor-and-offhand');
+const mainInventory = document.getElementById('main-inventory');
+const hotbar = document.getElementById('hotbar');
+
+async function populateInventory(nbtData) {
+    armorAndOffhand.replaceChildren();
+    mainInventory.replaceChildren();
+    hotbar.replaceChildren();
+
+    // Populate Armor and Offhand
+    populateItem("equipment/head", armorAndOffhand, nbtData);
+    populateItem("equipment/chest", armorAndOffhand, nbtData);
+    populateItem("equipment/legs", armorAndOffhand, nbtData);
+    await populateItem("equipment/feet", armorAndOffhand, nbtData);
+    armorAndOffhand.append(document.createElement("p"));
+    populateItem("equipment/offhand", armorAndOffhand, nbtData);
+
+    for (let i=9; i<36; i++) {
+        await populateItem("Inventory/" + i, mainInventory, nbtData);
+    }
+
+    for (let i=0; i<9; i++) {
+        await populateItem("Inventory/" + i, hotbar, nbtData)
+    }
+
+    console.log("Populated Inventory");
+}
+async function populateItem(path, destination, nbtData) {
+    const itemDiv = document.createElement("div");
+    itemDiv.id = path;
+    itemDiv.classList.add("inventory_item");
+    if (getValueAtPath(nbtData, path + "/id") == undefined) {
+        destination.append(itemDiv);
+        return
+    }
+    const imageURL = await getItemImage(getValueAtPath(nbtData, path + "/id"));
+    const itemImg = document.createElement("img");
+    itemImg.src = imageURL;
+    try {
+        if (await isPlainObjectOrArray(getValueAtPath(nbtData, path + "/components/minecraft:enchantments"))) {
+            await itemImg.classList.add("enchanted");
+        }
+    } catch {}
+    itemDiv.append(itemImg);
+    destination.append(itemDiv);
+}
+async function getItemImage(item_id) {
+    try {
+        console.log(item_id)
+        const response = await fetch("https://blocksitems.com/api/2026.1.3/items/" + item_id + "/icon.png?size=256");
+        if (!response.ok || await response.clone().text() == "not found"){
+            return URL.createObjectURL("/img/missing_texture_block.png");
+        }
+        const imageBlob = await response.blob();
+        const imageObjectURL = URL.createObjectURL(imageBlob);
+        return imageObjectURL;
+    } catch (error) {
+        console.error("Error fetching image: " + error);
+        return "/img/missing_texture_block.png";
+    }
+}
 // Value Editor
 const valueDialogue = document.getElementById('value_dialogue');
 const dimmedBackground = document.getElementById('dimmed_background');
@@ -88,7 +150,7 @@ dropZone.addEventListener('drop', (e) => {
 // Handle and parse file
 function handleFile(file) {
     dropZone.classList.remove('drag-over');
-    fileBar.classList.remove('hidden');
+    
     console.log("File Uploaded: ", file);
     parseFile(file);
 }
@@ -109,6 +171,10 @@ function readFile(file) {
     });
 }
 async function parseFile(file) {
+    // Show main elements
+    fileBar.classList.remove('hidden');
+    inventory.classList.remove('hidden');
+    // Read file and parse NBT data
     let arrayBuffer;
     try {
         arrayBuffer = await readFile(file);
@@ -119,9 +185,13 @@ async function parseFile(file) {
     fileName.value = file.name;
     fileName.placeholder = file.name;
     nbtData = await NBT.read(arrayBuffer);
+    
     nbtData.data = Object.fromEntries(
         Object.entries(nbtData.data).sort(([a], [b]) => a.localeCompare(b))
     );
+
+    populateInventory(nbtData.data);
+
     console.log(nbtData.data)
     numbered_nbtTree = enumerate_nbtData(nbtData.data);
     console.log(numbered_nbtTree);
