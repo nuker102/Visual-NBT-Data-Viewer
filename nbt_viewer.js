@@ -113,7 +113,6 @@ async function populateItem(path, destination, nbtData) {
         const arrowTipDiv = document.createElement("div");
         arrowTipDiv.classList.add("tipped_arrow");
         const potionContents = getValueAtPath(nbtData, path + "/components/minecraft:potion_contents");
-        console.log(potionContents)
         if (Object.keys(potionContents).length === 1) {
             // Object.values turns potionContents to values [0] gets the first val, .replace functions remove long_ short_ because it isn't in potionColors[]
             const potionColor = potionColors[Object.values(potionContents)[0].replace("long_", "").replace("short_", "")];
@@ -173,9 +172,7 @@ const oldValue = document.getElementById('old-value');
 let editedValue = null;
 
 xButton.addEventListener('click', () => {
-    valueDialogue.classList.add("hidden");
-    dimmedBackground.classList.add("hidden");
-    valueDialogue.hidePopover();
+    closeValueEditorWithoutSaving();
 });
 saveButton.addEventListener('click', () => {
     writeValueTo_nbtData(newValue.value, itemPathDisplay.textContent, valueType.value);
@@ -185,6 +182,14 @@ saveButton.addEventListener('click', () => {
     editedValue.value = newValue.value;
     editedValue.placeholder = newValue.value;
 });
+dimmedBackground.addEventListener('click', () => {
+    closeValueEditorWithoutSaving();
+});
+async function closeValueEditorWithoutSaving() {
+    valueDialogue.classList.add("hidden");
+    dimmedBackground.classList.add("hidden");
+    valueDialogue.hidePopover();
+}
 // Get file from user
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
@@ -396,25 +401,33 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
             treeItemValue.placeholder = treeItemValue.value;
             treeItem.append(treeItemValue);
 
-            // Write new value when enter is pressed
+            // Write new value when enter is pressed or is clicked off
             treeItemValue.addEventListener('keydown', function (event) {
                 if (event.key === "Enter") {
-                    event.preventDefault();
-                    if (!valueDialogue.matches(":popover-open")) {
-                        valueDialogue.classList.remove("hidden");
-                        dimmedBackground.classList.remove("hidden");
-                        valueDialogue.showPopover();
-                        oldValue.textContent = getValueAtPath(nbtData, itemPath);
-                        itemPathDisplay.textContent = itemPath;
-                        newValue.value = treeItemValue.value;
-                        valueType.value = getNBTDataType(getValueAtPath(nbtData, itemPath)).toLowerCase();
-                        editedValue = treeItemValue;
-                    }
+                    saveNewValue(event, itemPath, nbtData, treeItemValue);
+                }
+            });
+            treeItemValue.addEventListener('blur', function (event) {
+                if (treeItemValue.value != getValueAtPath(nbtData, itemPath)){
+                    saveNewValue(event, itemPath, nbtData, treeItemValue);
                 }
             });
         }
         // Wait until text is loaded and check for overflow and check and format objects
         await overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv);
+    }
+}
+async function saveNewValue(event, itemPath, nbtData, treeItemValue) {
+    event.preventDefault();
+    if (!valueDialogue.matches(":popover-open")) {
+        valueDialogue.classList.remove("hidden");
+        dimmedBackground.classList.remove("hidden");
+        valueDialogue.showPopover();
+        oldValue.textContent = getValueAtPath(nbtData, itemPath);
+        itemPathDisplay.textContent = itemPath;
+        newValue.value = treeItemValue.value;
+        valueType.value = getNBTDataType(getValueAtPath(nbtData, itemPath)).toLowerCase();
+        editedValue = treeItemValue;
     }
 }
 async function overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv){
