@@ -1,3 +1,3 @@
 # Visual NBT Data Editor
 A tool to let you edit nbt files.
-Unlike other nbt editors, this one lets you see the nbt components like the inventory.
+It also lets you visually see the different components instead of just seeing a bunch of

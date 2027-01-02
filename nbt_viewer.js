@@ -1,5 +1,4 @@
 // Import packages
-// @ts-expect-error - External CDN
 import * as NBT from "https://cdn.jsdelivr.net/npm/nbtify@2.1.0/+esm";
 
 let numbered_nbtTree = {};
@@ -28,6 +27,139 @@ downloadButton.addEventListener('click', (event) => {
         downloadFile(nbtData, fileName.value);
     }
 });
+// Inventory
+const inventory = document.getElementById('inventory');
+const armorAndOffhand = document.getElementById('armor-and-offhand');
+const mainInventory = document.getElementById('main-inventory');
+const hotbar = document.getElementById('hotbar');
+const potionColors = {
+    "minecraft:speed": "#33EBFF",
+    "minecraft:slowness": "#8BAFE0",
+    "minecraft:haste": "#D9C043",
+    "minecraft:mining_fatigue": "#4A4217",
+    "minecraft:strength": "#FFC700",
+    "minecraft:instant_health": "#F82423",
+    "minecraft:instant_damage": "#A9656A",
+    "minecraft:jump_boost": "#FDFF84",
+    "minecraft:nausea": "#551D4A",
+    "minecraft:regeneration": "#CD5CAB",
+    "minecraft:resistance": "#9146F0",
+    "minecraft:fire_resistance": "#FF9900",
+    "minecraft:water_breathing": "#98DAC0",
+    "minecraft:invisibility": "#F6F6F6",
+    "minecraft:blindness": "#1F1F23",
+    "minecraft:night_vision": "#C2FF66",
+    "minecraft:hunger": "#587653",
+    "minecraft:weakness": "#484D48",
+    "minecraft:poison": "#87A363",
+    "minecraft:wither": "#736156",
+    "minecraft:health_boost": "#F87D23",
+    "minecraft:absorption": "#2552A5",
+    "minecraft:saturation": "#F82423",
+    "minecraft:glowing": "#94A061",
+    "minecraft:levitation": "#CEFFFF",
+    "minecraft:fatal_poison": "#4E9331",
+    "minecraft:luck": "#59C106",
+    "minecraft:unluck": "#C0A44D",
+    "minecraft:slow_falling": "#F3CFB9",
+    "minecraft:conduit_power": "#1DC2D1",
+    "minecraft:dolphins_grace": "#88A3BE",
+    "minecraft:bad_omen": "#0B6138",
+    "minecraft:hero_of_the_village": "#44FF44",
+    "minecraft:darkness": "#292721",
+    "minecraft:trial_omen": "#16A6A6",
+    "minecraft:raid_omen": "#DE4058",
+    "minecraft:wind_charged": "#BDC9FF",
+    "minecraft:weaving": "#78695A",
+    "minecraft:oozing": "#99FFA3",
+    "minecraft:infested": "#8C9B8C",
+    "minecraft:breath_of_the_nautilus": "#00FFEE",
+    "minecraft:freezing": "#9EEEEE"
+}
+
+async function populateInventory(nbtData) {
+    armorAndOffhand.replaceChildren();
+    mainInventory.replaceChildren();
+    hotbar.replaceChildren();
+
+    // Populate Armor and Offhand
+    populateItem("equipment/head", armorAndOffhand, nbtData);
+    populateItem("equipment/chest", armorAndOffhand, nbtData);
+    populateItem("equipment/legs", armorAndOffhand, nbtData);
+    await populateItem("equipment/feet", armorAndOffhand, nbtData);
+    armorAndOffhand.append(document.createElement("p"));
+    populateItem("equipment/offhand", armorAndOffhand, nbtData);
+
+    for (let i=9; i<36; i++) {
+        await populateItem("Inventory/" + i, mainInventory, nbtData);
+    }
+
+    for (let i=0; i<9; i++) {
+        await populateItem("Inventory/" + i, hotbar, nbtData);
+    }
+
+    console.log("Populated Inventory");
+}
+async function populateItem(path, destination, nbtData) {
+    const itemDiv = document.createElement("div");
+    itemDiv.id = path;
+    itemDiv.classList.add("inventory_item");
+    const itemId = await getValueAtPath(nbtData, path + "/id");
+    const itemCount = await getValueAtPath(nbtData, path + "/count");
+    const countText = document.createElement("h5");
+    const itemImg = document.createElement("img");
+    // Check for potion or tipped_arrow and color them
+    if (itemId == "minecraft:tipped_arrow") {
+        const arrowTipDiv = document.createElement("div");
+        arrowTipDiv.classList.add("tipped_arrow");
+        const potionContents = getValueAtPath(nbtData, path + "/components/minecraft:potion_contents");
+        if (Object.keys(potionContents).length === 1) {
+            // Object.values turns potionContents to values [0] gets the first val, .replace functions remove long_ short_ because it isn't in potionColors[]
+            const potionColor = potionColors[Object.values(potionContents)[0].replace("long_", "").replace("short_", "")];
+            arrowTipDiv.style = "--potion-color: " + potionColor;
+        } else {
+            arrowTipDiv.style = "--potion-color: #385DC6"
+        }
+        itemDiv.append(arrowTipDiv);
+    } else {
+        if (getValueAtPath(nbtData, path + "/id") == undefined) {
+            destination.append(itemDiv);
+            return;
+        }
+        const imageURL = await getItemImage(itemId);
+        itemImg.src = imageURL;
+        itemDiv.append(itemImg);
+    }
+    // Give items enchantment glint
+    try {
+        if (isPlainObjectOrArray(getValueAtPath(nbtData, path + "/components/minecraft:enchantments"))) {
+            itemImg.classList.add("enchanted");
+        }
+    } catch {}
+    // Give items item count numbers
+    if (itemCount > 1) {
+        countText.textContent = itemCount;
+        itemDiv.append(countText);
+    }
+    destination.append(itemDiv);
+}
+async function getItemImage(item_id) {
+    if (item_id === "minecraft:tipped_arrow") {
+        return URL.createObjectURL(await (await fetch("/img/tipped_arrow_base.png")).blob());
+    }
+    try {
+        const response = await fetch("https://blocksitems.com/api/2026.1.3/items/" + item_id + "/icon.png?size=256");
+        if (!response.ok || await response.clone().text() == "not found"){
+            return URL.createObjectURL(await (await fetch("/img/missing_texture_block.png")).blob());
+        }
+        const imageBlob = await response.blob();
+        const imageObjectURL = URL.createObjectURL(imageBlob);
+        return imageObjectURL;
+    } catch (error) {
+        console.error("Error fetching image: " + error);
+        return "/img/missing_texture_block.png";
+    }
+}
 // Value Editor
 const valueDialogue = document.getElementById('value_dialogue');
 const dimmedBackground = document.getElementById('dimmed_background');
@@ -40,9 +172,7 @@ const oldValue = document.getElementById('old-value');
 let editedValue = null;
 
 xButton.addEventListener('click', () => {
-    valueDialogue.classList.add("hidden");
-    dimmedBackground.classList.add("hidden");
-    valueDialogue.hidePopover();
+    closeValueEditorWithoutSaving();
 });
 saveButton.addEventListener('click', () => {
     writeValueTo_nbtData(newValue.value, itemPathDisplay.textContent, valueType.value);
@@ -52,6 +182,14 @@ saveButton.addEventListener('click', () => {
     editedValue.value = newValue.value;
     editedValue.placeholder = newValue.value;
 });
+dimmedBackground.addEventListener('click', () => {
+    closeValueEditorWithoutSaving();
+});
+async function closeValueEditorWithoutSaving() {
+    valueDialogue.classList.add("hidden");
+    dimmedBackground.classList.add("hidden");
+    valueDialogue.hidePopover();
+}
 // Get file from user
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
@@ -88,7 +226,7 @@ dropZone.addEventListener('drop', (e) => {
 // Handle and parse file
 function handleFile(file) {
     dropZone.classList.remove('drag-over');
-    fileBar.classList.remove('hidden');
+    
     console.log("File Uploaded: ", file);
     parseFile(file);
 }
@@ -109,6 +247,10 @@ function readFile(file) {
     });
 }
 async function parseFile(file) {
+    // Show main elements
+    fileBar.classList.remove('hidden');
+    inventory.classList.remove('hidden');
+    // Read file and parse NBT data
     let arrayBuffer;
     try {
         arrayBuffer = await readFile(file);
@@ -119,9 +261,13 @@ async function parseFile(file) {
     fileName.value = file.name;
     fileName.placeholder = file.name;
     nbtData = await NBT.read(arrayBuffer);
+    
     nbtData.data = Object.fromEntries(
         Object.entries(nbtData.data).sort(([a], [b]) => a.localeCompare(b))
     );
+
+    populateInventory(nbtData.data);
+
     console.log(nbtData.data)
     numbered_nbtTree = enumerate_nbtData(nbtData.data);
     console.log(numbered_nbtTree);
@@ -255,25 +401,33 @@ async function displayTree(/**@type {Object.<number, Object>}*/nbtData) {
             treeItemValue.placeholder = treeItemValue.value;
             treeItem.append(treeItemValue);
 
-            // Write new value when enter is pressed
+            // Write new value when enter is pressed or is clicked off
             treeItemValue.addEventListener('keydown', function (event) {
                 if (event.key === "Enter") {
-                    event.preventDefault();
-                    if (!valueDialogue.matches(":popover-open")) {
-                        valueDialogue.classList.remove("hidden");
-                        dimmedBackground.classList.remove("hidden");
-                        valueDialogue.showPopover();
-                        oldValue.textContent = getValueAtPath(nbtData, itemPath);
-                        itemPathDisplay.textContent = itemPath;
-                        newValue.value = treeItemValue.value;
-                        valueType.value = getNBTDataType(getValueAtPath(nbtData, itemPath)).toLowerCase();
-                        editedValue = treeItemValue;
-                    }
+                    saveNewValue(event, itemPath, nbtData, treeItemValue);
+                }
+            });
+            treeItemValue.addEventListener('blur', function (event) {
+                if (treeItemValue.value != getValueAtPath(nbtData, itemPath)){
+                    saveNewValue(event, itemPath, nbtData, treeItemValue);
                 }
             });
         }
         // Wait until text is loaded and check for overflow and check and format objects
         await overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv);
+    }
+}
+async function saveNewValue(event, itemPath, nbtData, treeItemValue) {
+    event.preventDefault();
+    if (!valueDialogue.matches(":popover-open")) {
+        valueDialogue.classList.remove("hidden");
+        dimmedBackground.classList.remove("hidden");
+        valueDialogue.showPopover();
+        oldValue.textContent = getValueAtPath(nbtData, itemPath);
+        itemPathDisplay.textContent = itemPath;
+        newValue.value = treeItemValue.value;
+        valueType.value = getNBTDataType(getValueAtPath(nbtData, itemPath)).toLowerCase();
+        editedValue = treeItemValue;
     }
 }
 async function overflowAndObjectItemDisplay(treeItem, treeItemName, isObject, treeItemValue, parentItemValueDiv){
