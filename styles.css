@@ -286,7 +286,7 @@ input.tree_item_value {
 }
 #drop-zone {
     grid-column: 1 / -1;
-    grid-row: 1 / -1;
+    grid-row: 2;
     margin: 20px;
     flex: 67;
     align-self: center;
@@ -294,7 +294,7 @@ input.tree_item_value {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 96%;
+    min-height: 75%;
     min-width: 96%;
     cursor: pointer;
     font-size: 40px;
@@ -304,6 +304,26 @@ input.tree_item_value {
     background-color: #1b1b1b;
 }
 #drop-zone.dropped {
+    display: none;
+}
+/* Demo */
+#demo {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 20px;
+    flex: 67;
+    align-self: center;
+    background-color: #28282B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25%;
+    min-width: 96%;
+    cursor: pointer;
+    font-size: 30px;
+    border-radius: 12px;
+}
+#demo.hidden {
     display: none;
 }
 

@@ -194,7 +194,22 @@ async function closeValueEditorWithoutSaving() {
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
 const nbtTree = document.getElementById('nbt_tree');
+const demoButton = document.getElementById('demo');
 
+demoButton.addEventListener('click', async() => {
+    demoButton.classList.add('hidden');
+    const response = await fetch('demo.dat');
+    const blob = await response.blob();
+    const file = new File([blob], 'demo.dat', { type: 'application/octet-stream'});
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(file);
+    const dropEvent = new DragEvent('drop', {
+        dataTransfer: dataTransfer,
+        bubbles: true,
+        cancelable: true
+    });
+    dropZone.dispatchEvent(dropEvent);
+});
 dropZone.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', (e) => {
     if (e.target.files.length > 0) {
@@ -214,7 +229,7 @@ dropZone.addEventListener('dragleave', () => {
 dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropZone.classList.remove('drag-over');
-
+    console.log(e)
     const file = e.dataTransfer.files[0];
     if (file) {
         handleFile(file);
@@ -225,6 +240,7 @@ dropZone.addEventListener('drop', (e) => {
 });
 // Handle and parse file
 function handleFile(file) {
+    demoButton.classList.add('hidden');
     dropZone.classList.remove('drag-over');
     
     console.log("File Uploaded: ", file);
