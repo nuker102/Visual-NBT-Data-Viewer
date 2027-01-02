@@ -147,7 +147,7 @@ body {
 }
 .tipped_arrow {
     position: relative;
-    background-image: url('/img/tipped_arrow_base.png');
+    background-image: url('img/tipped_arrow_base.png');
     background-size: contain;
     image-rendering: pixelated;
     width: 100%;
@@ -158,7 +158,7 @@ body {
     position: absolute;
     inset: 0;
     background-color: var(--potion-color);
-    background-image: url("/img/tipped_arrow_head.png");
+    background-image: url("img/tipped_arrow_head.png");
     background-size: contain;
     background-blend-mode: multiply;
     mask-image: url("img/tipped_arrow_head.png");
