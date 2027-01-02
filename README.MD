@@ -4,7 +4,7 @@ It also lets you visually see the different components instead of just seeing a 
 
 # How to use
 To edit a file, click on the textbox and press enter and the **Value Editor** will appear where you can change the value of the nbt data and the data type.
-You can click on the three dots `...` to expand a nbt list and see the values under it. Click on the `^` to collape it.
+You can click on the three dots `...` to expand a nbt list and see the values under it. Click on the `^` to collapse it.
 
 This is still in development and I'm still adding new features.
 
